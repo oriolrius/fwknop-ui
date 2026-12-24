@@ -1,3 +1,9 @@
+## v0.5.2 (2026-12-24)
+
+### Fix
+
+- **docs**: render illustrated console guide in application
+
 ## v0.5.1 (2026-12-24)
 
 ### Fix
