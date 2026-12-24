@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { Info, Send, Star, Eraser } from 'lucide-react';
 import type { IpMode, KnockOptions, Meta } from '../types';
+import { BrowserIp } from './BrowserIp';
 import { Card, Field, Segmented, Select, Text, Toggle } from './ui';
 
 interface Props {
@@ -8,6 +9,7 @@ interface Props {
   set: <K extends keyof KnockOptions>(key: K, value: KnockOptions[K]) => void;
   meta: Meta | null;
   busy: boolean;
+  onDetecting?: (busy: boolean) => void;
   onKnock: () => void;
   onSavePreset: () => void;
   onReset: () => void;
@@ -18,7 +20,7 @@ const PROTOS = ['udp', 'tcp', 'http', 'tcpraw', 'icmp'];
 const DIGESTS = ['', 'SHA256', 'SHA384', 'SHA512', 'SHA1', 'MD5'];
 const ENC_MODES = ['', 'CBC', 'CTR', 'legacy'];
 
-export function KnockForm({ options: o, set, meta, busy, onKnock, onSavePreset, onReset, onInfo }: Props) {
+export function KnockForm({ options: o, set, meta, busy, onDetecting, onKnock, onSavePreset, onReset, onInfo }: Props) {
   const stanzaOpts = [
     { value: '', label: '— none (manual) —' },
     ...(meta?.stanzas || []).map((s) => ({ value: s.name, label: s.name })),
@@ -75,6 +77,8 @@ export function KnockForm({ options: o, set, meta, busy, onKnock, onSavePreset, 
         </div>
       </Card>
 
+      <BrowserIp onBusy={onDetecting} key={`${o.namedConfig}:${o.allowIp}:${o.ipMode}`} onDetected={ip=>{set('ipMode','allow');set('allowIp',ip);}} />
+      {o.ipMode === 'resolve' && <p className="advanced-notice">Resolve -R detects the backend IP, not the browser IP.</p>}
       {/* ---- 03 CRYPTO ---- */}
       <Card num="03" title="Crypto" hint="encryption & authentication">
         <div className="toggle-row">
@@ -192,7 +196,7 @@ export function KnockForm({ options: o, set, meta, busy, onKnock, onSavePreset, 
             </span>
           ) : (
             <>
-              <Send size={15} /> {o.test ? 'Build packet' : 'Knock'}
+              <Send size={15} /> {o.test ? 'Build packet' : 'Send SPA packet'}
             </>
           )}
         </motion.button>

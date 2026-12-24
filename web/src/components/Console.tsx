@@ -62,9 +62,9 @@ function AccessWindow({ seconds, startedAt }: { seconds: number; startedAt: numb
         <span className="window-ring-num">{Math.ceil(remaining)}</span>
       </div>
       <div className="window-text">
-        Access window <b>open</b> — connect now.
+        Request sent. <b>Access not confirmed.</b>
         <br />
-        Estimated rule lifetime {seconds}s (matches server <code>FW_ACCESS_TIMEOUT</code>).
+        Estimated request window: {seconds}s. The server controls the actual lifetime.
       </div>
     </motion.div>
   );
@@ -91,11 +91,11 @@ export function Console({
         <span className="out-title">Operation</span>
         <span className={`status-chip ${status === 'ok' ? 'ok' : status === 'fail' ? 'fail' : ''}`}>
           <span className="status-dot" />
-          {status === 'run' ? 'sending' : status === 'ok' ? 'opened' : status === 'fail' ? 'failed' : 'standby'}
+          {status === 'run' ? 'sending' : status === 'ok' ? (result?.command.includes(' -T') ? 'built' : 'sent') : status === 'fail' ? 'failed' : 'standby'}
         </span>
       </div>
 
-      <CommandPreview command={command} />
+      <details className="debug-command"><summary>Debug · Show generated command</summary><CommandPreview command={command} /></details>
 
       <AnimatePresence>
         {result?.ok && !result.command.includes(' -T') && runStartedAt && (

@@ -5,7 +5,7 @@ import type { AuthState, HistoryEntry, KnockOptions, KnockResult, Meta, Preset }
 export class InsufficientScopeError extends Error {
   required: string[];
   constructor(required: string[]) {
-    super(`Insufficient scope${required.length ? ` (need ${required.join(' or ')})` : ''}`);
+    super(`Permission required${required.length ? ': ' + required.map(s => ({ read: 'view requests', knock: 'send access requests', write: 'manage favorites and history' }[s.split(':').pop() || ''] || 'perform this action')).join(' or ') : ''}`);
     this.name = 'InsufficientScopeError';
     this.required = required;
   }
@@ -52,6 +52,28 @@ const reqJson = <T>(input: string, data: unknown): Promise<T> =>
   });
 
 export const api = {
+  // Runs in the browser, never through the SPA backend. No cookies or referrer.
+  browserIp: async (signal?: AbortSignal): Promise<string> => {
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    signal?.addEventListener('abort', abort, { once: true });
+    if (signal?.aborted) controller.abort();
+    const timer = setTimeout(abort, 8000);
+    try {
+      const response = await fetch('https://ip.joor.net/', {
+        signal: controller.signal, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer',
+      });
+      if (!response.ok) throw new Error('IP lookup failed');
+      const ip = (await response.text()).trim();
+      if (typeof ip !== 'string' || !/^(?:0|[1-9]\d{0,2})(?:\.(?:0|[1-9]\d{0,2})){3}$/.test(ip) || ip.split('.').some(p => Number(p) > 255)) {
+        throw new Error('Invalid IPv4 response');
+      }
+      return ip;
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', abort);
+    }
+  },
   // Auth state probe (public, never redirects).
   me: () => fetch('/api/auth/me', { credentials: 'include' }).then((r) => r.json() as Promise<AuthState>),
   logout: (): Promise<{ ok: boolean; logoutUrl?: string }> =>

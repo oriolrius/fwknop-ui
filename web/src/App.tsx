@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { BookOpen, Menu, Zap } from 'lucide-react';
+import { BookOpen, Menu, Zap, Star, Trash2, Send } from 'lucide-react';
 import { api, InsufficientScopeError } from './api';
 import type { AuthState, HistoryEntry, KnockOptions, KnockResult, Meta, Preset } from './types';
 import { Sidebar } from './components/Sidebar';
+import { SimpleKnock } from './components/SimpleKnock';
 import { KnockForm } from './components/KnockForm';
 import { Console } from './components/Console';
 import { SpecModal } from './components/SpecModal';
@@ -37,6 +38,8 @@ export function App() {
   const [command, setCommand] = useState('fwknop');
   const [result, setResult] = useState<KnockResult | null>(null);
   const [busy, setBusy] = useState(false);
+  const [detecting, setDetecting] = useState(false);
+  const [mode, setMode] = useState<'simple' | 'advanced'>('simple');
   const [runStartedAt, setRunStartedAt] = useState<number | null>(null);
   const [fired, setFired] = useState(0); // bump to replay packet animation
   const [saveOpen, setSaveOpen] = useState(false);
@@ -177,7 +180,7 @@ export function App() {
   if (!auth.disabled && auth.authenticated !== true) return <Login />;
 
   return (
-    <div className="app">
+    <div className={`app ${view === 'knock' ? 'neon-app' : ''}`}>
       <Sidebar
         auth={auth}
         onLogout={onLogout}
@@ -293,12 +296,39 @@ export function App() {
             <DocView slug={docSlug} onNavigate={openDoc} />
           </div>
         ) : (
-          <div className="content">
-            <KnockForm
+          <div className="content neon-content">
+            <section className="favorites-panel card">
+              <h2><Star size={16} /> Favorites</h2>
+              <p className="field-help">Load a favorite, check the IP, then send.</p>
+              <div className="favorites-grid">
+                {presets.length === 0 && <p>No favorites yet. Configure a request and select Save favorite.</p>}
+                {presets.map(p => <div className="favorite-tile" key={p.id}>
+                  <button className="favorite-load" disabled={busy} onClick={()=>{setOptions({...DEFAULT_OPTIONS,...p.options});setResult(null);}}>
+                    <Star size={14} /><strong>{p.name}</strong><span>{p.options.access || 'Profile service'} · {p.options.allowIp || 'Profile IP'}</span>
+                  </button>
+                  <button className="icon-btn danger" aria-label={`Delete ${p.name}`} onClick={()=>deletePreset(p.id).catch(e=>toast('fail',e instanceof InsufficientScopeError?e.message:'Could not delete favorite'))}><Trash2 size={14}/></button>
+                </div>)}
+              </div>
+            </section>
+            <div className="mode-switch" aria-label="Form mode">
+              <button className={`btn ${mode==='simple'?'selected':''}`} aria-pressed={mode==='simple'} onClick={()=>setMode('simple')}>Simple</button>
+              <button className={`btn ${mode==='advanced'?'selected':''}`} aria-pressed={mode==='advanced'} onClick={()=>setMode('advanced')}>Advanced</button>
+            </div>
+            <fieldset disabled={busy || detecting} className="composer-fields">
+            {mode === 'simple' ? <>
+              <SimpleKnock onDetecting={setDetecting} options={options} set={set} meta={meta} onAdvanced={()=>setMode('advanced')} />
+              <div className="actionbar">
+                <button className="btn" onClick={openSave}><Star size={15}/> Save favorite</button>
+                <button className="btn" onClick={()=>setInfoOpen(true)}>Review details</button>
+                <button className="btn" onClick={()=>{setOptions(DEFAULT_OPTIONS);setResult(null);}}>Reset</button>
+                <button className="btn-knock" disabled={busy} onClick={onKnock}><Send size={20}/>{busy?'Sending…':options.test?'Build packet':'Send SPA packet'}</button>
+              </div>
+            </> : <KnockForm
               options={options}
               set={set}
               meta={meta}
-              busy={busy}
+              busy={busy || detecting}
+              onDetecting={setDetecting}
               onKnock={onKnock}
               onSavePreset={openSave}
               onInfo={() => setInfoOpen(true)}
@@ -307,10 +337,19 @@ export function App() {
                 setResult(null);
                 toast('info', 'form reset');
               }}
-            />
+            />}
+            </fieldset>
             <div className="out-col">
               <Console command={command} result={result} busy={busy} windowSeconds={windowSeconds} runStartedAt={runStartedAt} />
             </div>
+            <section className="history-panel card">
+              <h2>History</h2>
+              <button className="btn" disabled={!history.length} onClick={()=>clearHistory().catch(e=>toast('fail',e instanceof InsufficientScopeError?e.message:'Could not clear history'))}>Clear history</button>
+              {history.length === 0 && <p className="field-help">No requests yet.</p>}
+              {history.map(h=><button className="history-row" key={h.id} disabled={busy} onClick={()=>{setOptions({...DEFAULT_OPTIONS,...h.optionsFull});setResult({...h,spawnError:null});setRunStartedAt(null);}}>
+                <span className={h.ok?'accent':''}>{h.ok?'Completed':'Failed'}</span><strong>{h.name || h.options.destination || 'Access request'}</strong><span>{h.options.access} · {new Date(h.at).toLocaleString()}</span>
+              </button>)}
+            </section>
           </div>
         )}
       </main>
@@ -339,7 +378,7 @@ export function App() {
                     type="text"
                     value={presetName}
                     onChange={(e) => setPresetName(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && confirmSave()}
+                    onKeyDown={(e) => e.key === 'Enter' && confirmSave().catch(()=>toast('fail','Could not save favorite'))}
                     placeholder="prod · ssh"
                   />
                   <span className="field-help">Stores the full current configuration for one-click relaunch.</span>
@@ -349,7 +388,7 @@ export function App() {
                 <button className="btn" onClick={() => setSaveOpen(false)}>
                   Cancel
                 </button>
-                <button className="btn btn-primary" onClick={confirmSave}>
+                <button className="btn btn-primary" onClick={()=>confirmSave().catch(e=>toast('fail',e instanceof InsufficientScopeError?e.message:'Could not save favorite'))}>
                   Save
                 </button>
               </div>
