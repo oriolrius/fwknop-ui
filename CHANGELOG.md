@@ -1,3 +1,9 @@
+## v0.5.1 (2026-12-24)
+
+### Fix
+
+- update body-parser and expose disabled HMAC in simple mode
+
 ## v0.5.0 (2026-12-24)
 
 ### Feat
