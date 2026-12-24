@@ -10,7 +10,7 @@ export function SimpleKnock({ options: o, set, meta, onAdvanced, onDetecting }: 
   onDetecting: (busy: boolean) => void;
 }) {
   const visible = new Set(['namedConfig', 'destination', 'access', 'ipMode', 'allowIp']);
-  const advanced = Object.entries(o).filter(([k, v]) => !visible.has(k) && v !== undefined && v !== '' && v !== false && v !== 0 && !(k === 'useHmac' && v === true));
+  const advanced = Object.entries(o).filter(([k, v]) => !visible.has(k) && v !== undefined && v !== '' && (v !== false || k === 'useHmac') && v !== 0 && !(k === 'useHmac' && v === true));
   return <section className="simple-knock card">
     <div className="card-body">
       <h2>Send an access request</h2>
