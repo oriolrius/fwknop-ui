@@ -6,6 +6,9 @@ import remarkGfm from 'remark-gfm';
 import { getDoc } from '../docs';
 import { Mermaid } from './Mermaid';
 
+// Bundle documentation images so they work in the app and in repository Markdown.
+const docImages = import.meta.glob('../../../docs/assets/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+
 /* Pull the raw text out of a fenced-code React node (`<code>…</code>`). */
 function codeText(node: ReactNode): string {
   const el = Array.isArray(node) ? node[0] : node;
@@ -63,6 +66,11 @@ export function DocView({ slug, onNavigate }: { slug: string; onNavigate: (slug:
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
+          img: ({ src, alt }) => {
+            const name = src?.split('/').pop();
+            const url = docImages[`../../../docs/assets/${name}`];
+            return <img src={url || src} alt={alt || ''} loading="lazy" />;
+          },
           pre: ({ children }) =>
             codeClass(children).includes('language-mermaid') ? (
               <Mermaid chart={codeText(children)} />

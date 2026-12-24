@@ -33,15 +33,15 @@ USE_HMAC               Y
 ## Knock from this console
 
 1. Open the **Knock** view.
-2. Pick your stanza under *Named config* (or fill the target fields manually).
-3. Set **Access** to the service you want, e.g. `tcp/22`.
-4. Hit **Knock**. The console builds the exact `fwknop` command, runs the real
+2. Select a favorite, or choose **Server profile** in **Simple** mode.
+3. Set **Service**, for example `tcp/22`. Select **Use browser IP** or enter the allowed public IPv4.
+4. Select **Send SPA packet**. The console builds the exact `fwknop` command, runs the real
    binary, and streams the result.
 
-The command it runs is always visible in the output panel — nothing hidden:
+Open **Debug → Show generated command** to inspect the redacted command:
 
 ```bash
-fwknop -n example-host -A tcp/22
+fwknop -n example-host -A tcp/22 -a 203.0.113.10
 ```
 
 Then connect as usual, before the window closes:
@@ -65,8 +65,7 @@ fwknop -A tcp/22 -a 203.0.113.10 -D spa.example.com \
 
 ## Test without opening anything
 
-To verify a packet is well-formed **without** sending it, use test mode. The console has a
-*Test* toggle; on the CLI it is `--test`:
+To verify a packet is well-formed **without** sending it, use test mode. Open **Advanced → Advanced** and enable **-T dry run (build, don't send)**; on the CLI it is `--test`:
 
 ```bash
 fwknop -n example-host --test
@@ -74,6 +73,14 @@ fwknop -n example-host --test
 
 This builds and prints the SPA payload but does not transmit — useful when you are editing
 a stanza and want to confirm it before it hits the wire.
+
+## What a successful send means
+
+**Sent** confirms client completion, not firewall acceptance. The countdown is an
+estimate. Confirm access with the service client and, if needed, server logs.
+
+See the [illustrated console walkthrough](/docs/getting-started/console-tour) for
+favorites, IP selection, Debug, history and permissions.
 
 ## What "open" means
 

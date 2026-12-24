@@ -15,7 +15,15 @@ Knock to open a port, manage per‑host favorites and execution history, and ins
 
 ---
 
-## Screenshots
+## Illustrated guide
+
+Start with the [Console walkthrough](docs/getting-started/04-console-tour.md). It complements the existing protocol, host setup and service guides.
+
+![Simple mode and favorites](docs/assets/simple-favorites.png)
+
+## Earlier interface screenshots
+
+These captures document the earlier layout. The walkthrough above shows the current Simple/Advanced workspace.
 
 |  |  |
 |:---|:---|
@@ -34,7 +42,7 @@ Knock to open a port, manage per‑host favorites and execution history, and ins
 
 - send a knock without memorizing flags,
 - keep one reusable preset per host,
-- see your history and re‑fire any past knock in one click,
+- load settings from history, review them and send a new request,
 - and understand precisely what the packet contains and what the server will do with it.
 
 It does **not** reimplement the SPA protocol — the backend executes the audited `fwknop` binary, so the crypto and on‑wire format are exactly the real client's.
@@ -42,14 +50,14 @@ It does **not** reimplement the SPA protocol — the backend executes the audite
 ## Features
 
 - 🎯 **Full option coverage** — every meaningful `fwknop` client flag mapped to a form field: target, source‑IP mode (`-a` / `-R` / `-s`), crypto & keys, transport, NAT (`-N`), server‑command (`-C`), spoofing, GPG mode, verbosity, and a raw passthrough for anything else.
-- ⭐ **Favorites (presets)** — save a complete configuration and relaunch it in one click. One preset per host.
-- 🕓 **History** — every execution is logged; click to reload its settings, ▶ to re‑run.
+- ⭐ **Favorites (presets)** — save a configuration, load it and check the IP before sending. One preset per host.
+- 🕓 **History** — every execution is logged; click to reload settings and inspect the recorded result.
 - ℹ️ **SPA spec sheet** — an `(i)` button renders a compact, precise, wire‑level description derived from the current options: transport, FKO payload fields, cipher/HMAC and key source, and the exact ordered steps `fwknopd` performs server‑side.
 - ⏱️ **Access‑window countdown** — after a successful knock, a ring visualizes the estimated firewall‑rule lifetime.
 - 🧪 **Dry run** — the `-T` toggle builds the SPA packet without sending it.
 - 🌓 **Dark / light themes** — a tactical dark deck and a blueprint‑paper light mode; follows system preference, toggle persists.
-- 📱 **Fully responsive** — desktop (sidebar + form/output columns), tablet (single‑column), and phone (sidebar collapses to a hamburger drawer, larger tap targets, 16px inputs to avoid iOS zoom).
-- 🔑 **Live command preview** — the exact `fwknop …` invocation updates as you type, with all secrets redacted.
+- 📱 **Fully responsive** — favorites above the form and history below, with responsive fields for desktop, tablet and phone.
+- 🔑 **Optional Debug preview** — open **Debug → Show generated command** to inspect the `fwknop …` invocation updates as you type, with all secrets redacted.
 
 ## Security model
 
@@ -58,7 +66,7 @@ This tool can open firewall ports on your behalf — treat it accordingly.
 - **It runs the real client.** The backend builds an **argv array** and calls `fwknop` via `execFile` — no shell, so values can't be injected.
 - **Secrets never leave their home.** The recommended setup keeps keys in `~/.fwknoprc` stanzas; the UI only reads stanza *names* (plus non‑secret hints) and passes `-n <stanza>` so `fwknop` reads the keys itself. Keys are **never** stored by the app in that mode.
 - **Redaction everywhere.** Any keys entered inline are shown as `••••••` in the command preview and history. (Their real values are kept only locally in `server/data/`, gitignored, solely to support relaunch — prefer the stanza approach to avoid storing them at all.)
-- **Bind localhost.** The server listens on `localhost` by default. Do not expose its port to untrusted networks.
+- **Protect the listener.** Restrict network access and enable OIDC before exposing the app. A localhost URL does not imply a loopback-only listener.
 
 > fwknop SPA is symmetric: the AES (Rijndael) key and the HMAC key are **shared secrets** that must match on both client and server. Guard `~/.fwknoprc` and each server's `access.conf`.
 
@@ -128,8 +136,7 @@ Endpoints: `GET /api/meta`, `POST /api/preview`, `POST /api/knock`,
 
 ## Authentication (OIDC)
 
-Auth is **off by default** — the console runs open, bound to localhost, exactly
-as before. Set `auth.enabled: true` in `config.yaml` to require sign‑in against
+Auth is **off by default** — the console runs without access controls. Set `auth.enabled: true` in `config.yaml` to require sign‑in against
 any OpenID Connect provider (Keycloak, Authentik, Authelia, …). Two ways in:
 
 - **Browser** — OIDC Authorization Code + PKCE; the SPA shows a sign‑in gate and
@@ -170,7 +177,7 @@ IdP (an in‑process `oauth2-mock-server` issues tokens), so it runs anywhere.
 
 Two supported workflows:
 
-1. **One `~/.fwknoprc` stanza per host (recommended).** Each stanza holds its own keys, server, access request and allow‑IP. The UI lists every stanza in the **Config stanza** dropdown; selecting one runs `fwknop -n <host>` and the keys stay in the rc file. Save a favorite per host that references its stanza.
+1. **One `~/.fwknoprc` stanza per host (recommended).** Each stanza holds its own keys, server, access request and allow‑IP. The UI lists every stanza in the **Server profile** dropdown in Simple (or **Config stanza** in Advanced); selecting one runs `fwknop -n <host>` and the keys stay in the rc file. Save a favorite per host that references its stanza.
 
    Add a host with the CLI:
    ```bash
@@ -192,4 +199,6 @@ cz bump            # bump version + update CHANGELOG.md from commit history
 
 ## License
 
-[MIT](LICENSE) © Oriol Rius
+[MIT](LICENSE) © [Oriol Rius](https://oriolrius.cat)
+
+Personal project with no commercial interest.

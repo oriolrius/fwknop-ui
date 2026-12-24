@@ -1831,3 +1831,5 @@ button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); 
 @media (max-width:760px) { .neon-content { padding:14px; } }
 .neon-content .actionbar { position: static; padding: 16px 0; background: transparent; }
 .neon-app .sidebar { max-width: none; }
+
+.doc-article img { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--r); margin: 20px 0; }
