@@ -1,3 +1,9 @@
+## v0.5.0 (2026-12-24)
+
+### Feat
+
+- **ui**: add simple Neon workspace and browser IP detection
+
 ## v0.4.3 (2026-10-22)
 
 ### Fix
